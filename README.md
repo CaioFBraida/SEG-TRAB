@@ -21,6 +21,33 @@ Depois, o mesmo cookie é protegido com **AES-GCM** (cifragem autenticada) e o a
 | `comparacao_gcm.py` | Repete o bit-flipping no CBC (funciona) e no GCM (é rejeitado) |
 | `requirements.txt` | Dependência do projeto (`pycryptodome`) |
 
+## Reprodutibilidade
+
+Este repositório foi organizado seguindo as diretrizes de **artefatos do SBSeg**
+([selos de artefatos SBSeg 2026](https://doc-artefatos.github.io/sbseg2026/)), cujo processo de
+avaliação é inspirado no de SIGCOMM, USENIX, CoNEXT e EuroSys. Os selos possíveis são:
+
+- **Artefatos Disponíveis (SeloD)** — o código está público neste repositório.
+- **Artefatos Funcionais (SeloF)** — os scripts executam com um único comando, sem configuração extra.
+- **Artefatos Sustentáveis (SeloS)** — código comentado, organizado e com dependências declaradas.
+- **Experimentos Reprodutíveis (SeloR)** — qualquer pessoa, no ambiente abaixo, obtém os mesmos
+  resultados descritos na seção **Resultados esperados**.
+
+**Ambiente de referência (testado):**
+
+| Item | Versão usada |
+|---|---|
+| Sistema operacional | Ubuntu 22.04 em WSL (também funciona em Windows, Linux e macOS) |
+| Python | 3.12 (requer 3.8 ou superior) |
+| Dependência | `pycryptodome` (instalada via `requirements.txt`) |
+| Infraestrutura | Nenhuma: não precisa de máquina virtual, container nem rede |
+
+**Determinismo dos resultados.** A chave AES é gerada aleatoriamente a cada execução. Por isso os
+valores em hexadecimal (cookies e blocos cifrados) **mudam de uma execução para outra**, mas o
+**resultado lógico dos ataques é sempre o mesmo**: o segredo é recuperado por completo, o cookie em
+CBC vira `admin=true` e o cookie em GCM é rejeitado. Essa é a propriedade que torna o experimento
+reprodutível.
+
 ## Requisitos
 
 - Python 3.8 ou superior (testado com Python 3.12)
@@ -34,16 +61,21 @@ Depois, o mesmo cookie é protegido com **AES-GCM** (cifragem autenticada) e o a
 git clone https://github.com/<seu-usuario>/ataques-cifras-bloco.git
 cd ataques-cifras-bloco
 
-# 2. Instalar a dependência
+# 2. (Recomendado) criar e ativar um ambiente virtual
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
+# 3. Instalar a dependência
 pip install -r requirements.txt
 
-# 3. Rodar cada demonstração
+# 4. Rodar cada demonstração
 python ataque_ecb.py
 python ataque_cbc_bitflip.py
 python comparacao_gcm.py
 ```
 
-> No Linux/WSL pode ser necessário usar `python3` e `pip3`.
+> O ambiente virtual (`.venv`) evita o erro `externally-managed-environment` que ocorre ao instalar
+> pacotes direto no sistema em distribuições como Ubuntu/Debian. No Linux/WSL use `python3` e `pip3`.
 
 Cada script leva menos de 1 segundo. Como a chave é gerada a cada execução, os valores em
 hexadecimal mudam de uma execução para outra, mas o **resultado dos ataques é sempre o mesmo**.
@@ -53,21 +85,23 @@ hexadecimal mudam de uma execução para outra, mas o **resultado dos ataques é
 ### `python ataque_ecb.py`
 ```
 === PASSO 0: o problema do ECB ===
-Bloco 1 cifrado: 69c2cb3b1a353108f5473a208ec2af31
-Bloco 2 cifrado: 69c2cb3b1a353108f5473a208ec2af31
+Bloco 1 cifrado: 6e561529031cb6db792404595a04f16b
+Bloco 2 cifrado: 6e561529031cb6db792404595a04f16b
 Os dois blocos são iguais? True
 
 === PASSO 1: descobrindo o tamanho do segredo ===
-Tamanho do segredo: 25 bytes
+Tamanho do segredo: 40 bytes
 
 === PASSO 2: descobrindo o segredo byte a byte ===
-Byte  1: F
-Byte  2: FL
+Byte  1: D
+Byte  2: Da
+Byte  3: Dad
 ...
-Byte 25: FLAG{ecb_vaza_informacao}
+Byte 40: Dado sigiloso guardado - ex dados cartao
 
-SEGREDO RECUPERADO: FLAG{ecb_vaza_informacao}
+SEGREDO RECUPERADO: Dado sigiloso guardado - ex dados cartao
 ```
+> Os valores em hexadecimal do PASSO 0 mudam a cada execução (chave aleatória); o segredo recuperado é sempre o mesmo.
 
 ### `python ataque_cbc_bitflip.py`
 ```
@@ -127,4 +161,4 @@ cookie faz a verificação (`decrypt_and_verify`) falhar e o servidor rejeita a 
 - Stallings, W. (2015). *Criptografia e Segurança de Redes*, 6ª ed. Pearson.
 - Cryptopals Crypto Challenges – Set 2 (desafios 12 e 16). https://cryptopals.com/
 - Documentação do PyCryptodome. https://www.pycryptodome.org/
-# SEG-TRAB
+- Selos de artefatos SBSeg 2026. https://doc-artefatos.github.io/sbseg2026/
