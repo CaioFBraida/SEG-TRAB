@@ -18,7 +18,7 @@ TAM_BLOCO = 16  # o AES sempre trabalha com blocos de 16 bytes
 CHAVE = get_random_bytes(16)
 
 # Informação secreta que o servidor guarda (o atacante quer descobrir isso)
-SEGREDO = b"FLAG{ecb_vaza_informacao}"
+SEGREDO = b"Dado sigiloso guardado - ex dados cartao"
 
 
 # =====================================================================
